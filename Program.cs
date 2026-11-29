@@ -184,7 +184,7 @@ public class Program
 
 			if(aurLandData == null || aurLandData == string.Empty)
 			{
-				Log.WarningLine("XDG_DATA_HOME is null. Using HOME.");
+				Log.WarningLine("XDG_DATA_HOME is null. Using HOME + /.local/share/.");
 				
 				aurLandData = Environment.GetEnvironmentVariable("HOME");
 				
@@ -217,8 +217,17 @@ public class Program
 		
 		if(!Directory.Exists(_ALDataPath))
 		{
-			Log.WriteLine("\tCreating AurLand folder.");
-			Directory.CreateDirectory(_ALDataPath);
+			Log.InfoLine($"The AurLand folder does not exist: '{_ALDataPath}'. Create folder? (Y/n)");
+			
+			ConsoleKeyInfo _key = Console.ReadKey(false);
+			if (_key.Key == ConsoleKey.Y || _key.Key == ConsoleKey.Enter)
+			{
+
+				Log.WriteLine("\tCreating AurLand folder.");
+				Directory.CreateDirectory(_ALDataPath);
+			}
+			else
+				return false;
 		}
 		if(!Directory.Exists(_ALDataGitPath))
 		{
@@ -329,7 +338,7 @@ public class Program
 				jsonResponse = jsonResponse.Replace(" ", "");
 				
 				string _v = jsonResponse.Substring(jsonResponse.IndexOf("\"resultcount\":") + 14, 1);
-				
+
 				if(_v != "0")
 					_ALPackages.Add(listForeignPackages[i], new(){ Name = listForeignPackages[i], GitCommint = string.Empty });
 				else
@@ -352,11 +361,11 @@ public class Program
 		
 		foreach(KeyValuePair<string, PackageInfo> p in _ALPackages)
 		{
-			Log.WriteLine($"\t{p.Key}");
+			Log.InfoLine($"---{p.Key}");
 			
 			string _packageDirectory = Path.Combine(_ALDataGitPath, p.Value.Name);
-			
-			if(!Directory.Exists(_packageDirectory))
+
+			if (!Directory.Exists(_packageDirectory))
 			{
 				using (Process gitProcess = new Process())
 				{
@@ -364,13 +373,13 @@ public class Program
 					gitProcess.StartInfo.WorkingDirectory = _ALDataGitPath;
 					gitProcess.StartInfo.UseShellExecute = false;
 					gitProcess.StartInfo.RedirectStandardOutput = true;
-					
+
 					gitProcess.StartInfo.Arguments = $" clone https://aur.archlinux.org/{p.Value.Name}.git";
-					
+
 					Log.InfoLine($"'{gitProcess.StartInfo.FileName}{gitProcess.StartInfo.Arguments}':");
-					
+
 					gitProcess.Start();
-					
+
 					using (StreamReader sr = gitProcess.StandardOutput)
 					{
 						while (sr.Peek() >= 0)
@@ -389,13 +398,13 @@ public class Program
 					gitProcess.StartInfo.WorkingDirectory = _packageDirectory;
 					gitProcess.StartInfo.UseShellExecute = false;
 					gitProcess.StartInfo.RedirectStandardOutput = true;
-					
+
 					gitProcess.StartInfo.Arguments = $" pull";
-					
+
 					Log.InfoLine($"'{gitProcess.StartInfo.FileName}{gitProcess.StartInfo.Arguments}':");
-					
+
 					gitProcess.Start();
-					
+
 					using (StreamReader sr = gitProcess.StandardOutput)
 					{
 						while (sr.Peek() >= 0)
@@ -477,7 +486,7 @@ public class Program
 			
 			if(p.Value.GitCommint == string.Empty || p.Value.GitCommint != _currentCommit)
 			{
-				Log.WriteLine($"Update '{p.Value.Name}'? (Y/n)");
+				Log.InfoLine($"Update '{p.Value.Name}'? (Y/n)");
 				
 				ConsoleKeyInfo _key = Console.ReadKey(true);
 				if(_key.Key == ConsoleKey.Y || _key.Key == ConsoleKey.Enter)
@@ -657,9 +666,8 @@ public class Program
 			Log.ErrorLine($"'{package}' package does not exist in AurLand txt. Try running 'aurland sync' first.");
 			return;
 		}
-		string packageDirectory = Path.Combine(_ALDataGitPath, package);
 		
-		Log.WriteLine($"Remove '{package}'? (Y/n)");
+		Log.InfoLine($"Remove '{package}'? (Y/n)");
 		
 		ConsoleKeyInfo _key = Console.ReadKey(true);
 		
@@ -720,7 +728,7 @@ public class Program
 		
 		File.WriteAllText(_ALDataTxtPath, String.Empty);
 		
-		Log.WriteLine("Updated packages.txt:");
+		Log.InfoLine("Updated packages.txt:");
 		
 		using (StreamWriter sw = File.AppendText(_ALDataTxtPath))
 		{
