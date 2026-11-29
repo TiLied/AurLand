@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Diagnostics;
 using System;
 using System.Net.Http;
+using System.Reflection;
 
 namespace AurLand;
 
@@ -23,6 +24,10 @@ public class Program
 	
 	private static Task<int> Main(string[] args)
 	{
+		//Added a default user-agent to comply with Anubis bot protection
+		//see: https://wiki.archlinux.org/title/Aurweb_RPC_interface
+		_HttpClient.DefaultRequestHeaders.UserAgent.Add(new(Assembly.GetExecutingAssembly().GetName().Name, Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion));
+
 		RootCommand rootCommand = new("AurLand is an aur helper.");
 		
 		Option<string> dataPrefixAurData = new("--data-prefix", ["-dp"]);
