@@ -427,6 +427,13 @@ public class Program
 					gitProcess.WaitForExit();
 				}
 			}
+
+			if (!File.Exists(Path.Combine(_packageDirectory, "PKGBUILD")))
+			{
+				Log.ErrorLine($"PKGBUILD file does not exist: {Path.Combine(_packageDirectory, "PKGBUILD")}");
+				Log.WriteLine("");
+				return;
+			}
 			
 			//Printing PKGBUILD
 			Log.InfoLine($"printing PKGBUILD:");
