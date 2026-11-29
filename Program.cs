@@ -327,13 +327,25 @@ public class Program
 			if(!_ALPackages.ContainsKey(listForeignPackages[i]))
 			{
 				Log.InfoLine($"'Request https://aur.archlinux.org/rpc/v5/search/{listForeignPackages[i]}':");
-				
-				using HttpResponseMessage response = await _HttpClient.GetAsync($"https://aur.archlinux.org/rpc/v5/search/{listForeignPackages[i]}");
+
+				HttpRequestMessage _requestMessage = new()
+				{
+					RequestUri = new Uri($"https://aur.archlinux.org/rpc/v5/search/{listForeignPackages[i]}"),
+					Method = HttpMethod.Get
+				};
+
+				using HttpResponseMessage response = await _HttpClient.SendAsync(_requestMessage);
 				
 				response.EnsureSuccessStatusCode();
 				
 				string jsonResponse = await response.Content.ReadAsStringAsync();
 				Log.WriteLine($"{jsonResponse}");
+
+				if (!jsonResponse.StartsWith("{"))
+				{
+					Log.ErrorLine("Request does not return JSON!");
+					continue;
+				}
 				
 				jsonResponse = jsonResponse.Replace(" ", "");
 				
