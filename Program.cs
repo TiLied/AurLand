@@ -35,6 +35,7 @@ public class Program
 		dataPrefixAurData.Description = "Path for an AurLand data prefix. By default (empty string), AurLand uses XDG_DATA_HOME.";
 		dataPrefixAurData.DefaultValueFactory = (r)=>{return string.Empty;};
 		dataPrefixAurData.Recursive = true;
+		dataPrefixAurData.HelpName = "path";
 		
 		rootCommand.Options.Add(dataPrefixAurData);
 		
@@ -72,7 +73,7 @@ public class Program
 		});
 		installCommand.Arguments.Add(packageArg);
 		
-		Command removeCommand = new("remove", "Remove aur package. Needs to be run with sudo.");
+		Command removeCommand = new("remove", "Remove aur package. Note: Needs to a sudo.");
 		removeCommand.SetAction(result =>
 		{
 			if(SetUpDirectories(result))
@@ -111,24 +112,27 @@ public class Program
 		
 		Option<bool> syncOption = new("--sync", ["-s"]);
 		syncOption.Description = @"Sync already installed aur packages with AurLand. 
-		Same as the sync command. 
-		Runs first if multiple options are specified.";
+Same as the sync command. 
+Runs first if multiple options are specified.
+---";
 		syncOption.DefaultValueFactory = (r) => { return false; };
 		
 		rootCommand.Options.Add(syncOption);
 		
 		Option<bool> updateOption = new("--update", ["-u"]);
 		updateOption.Description = @"Update already installed aur packages with AurLand. 
-		Same as the update command.
-		Runs second if multiple options are specified.";
+Same as the update command.
+Runs second if multiple options are specified.
+---";
 		updateOption.DefaultValueFactory = (r) => { return false; };
 		
 		rootCommand.Options.Add(updateOption);
 		
 		Option<string> installOption = new("--install", ["-i"]);
 		installOption.Description = @"Install aur package with AurLand. 
-		Same as the install command.
-		Runs third if multiple options are specified.";
+Same as the install command.
+Runs third if multiple options are specified.
+---";
 		installOption.DefaultValueFactory = (r) => { return string.Empty; };
 		installOption.Required = true;
 		installOption.HelpName = "package";
@@ -137,9 +141,10 @@ public class Program
 		
 		Option<string> removeOption = new("--remove", ["-r"]);
 		removeOption.Description = @"Remove aur package with AurLand.
-		Same as the remove command.
-		Runs fourth if multiple options are specified.
-		Needs to be run with sudo.";
+Same as the remove command.
+Runs fourth if multiple options are specified.
+Note: Needs to a sudo.
+---";
 		removeOption.DefaultValueFactory = (r) => { return string.Empty; };
 		removeOption.Required = true;
 		removeOption.HelpName = "package";
@@ -194,7 +199,7 @@ public class Program
 					return false;
 				}
 				
-				aurLandData += "/.local/share/";
+				aurLandData = Path.Combine(aurLandData, "/.local/share/");
 			}
 		}
 		
@@ -219,7 +224,7 @@ public class Program
 		{
 			Log.InfoLine($"The AurLand folder does not exist: '{_ALDataPath}'. Create folder? (Y/n)");
 			
-			ConsoleKeyInfo _key = Console.ReadKey(false);
+			ConsoleKeyInfo _key = Console.ReadKey(true);
 			if (_key.Key == ConsoleKey.Y || _key.Key == ConsoleKey.Enter)
 			{
 
@@ -343,7 +348,7 @@ public class Program
 
 				if (!jsonResponse.StartsWith("{"))
 				{
-					Log.ErrorLine("Request does not return JSON!");
+					Log.ErrorLine("Response does not contain JSON!");
 					continue;
 				}
 				
@@ -351,8 +356,8 @@ public class Program
 				
 				string _v = jsonResponse.Substring(jsonResponse.IndexOf("\"resultcount\":") + 14, 1);
 
-				if(_v != "0")
-					_ALPackages.Add(listForeignPackages[i], new(){ Name = listForeignPackages[i], GitCommint = string.Empty });
+				if (_v != "0")
+					_ALPackages.Add(listForeignPackages[i], new() { Name = listForeignPackages[i], GitCommint = string.Empty });
 				else
 					Log.WarningLine($"{listForeignPackages[i]} does not exist in aur. resultcount: {_v}. Ignoring.");
 			}		
@@ -365,7 +370,7 @@ public class Program
 				_ALPackages.Remove(p.Value.Name);
 		}
 		
-		Log.WriteLine("");
+		Log.WriteLine("---");
 	}
 	private static async void UpdateOption()
 	{
@@ -373,7 +378,7 @@ public class Program
 		
 		foreach(KeyValuePair<string, PackageInfo> p in _ALPackages)
 		{
-			Log.InfoLine($"---{p.Key}");
+			Log.InfoLine($"{p.Key}");
 			
 			string _packageDirectory = Path.Combine(_ALDataGitPath, p.Value.Name);
 
@@ -431,7 +436,7 @@ public class Program
 			if (!File.Exists(Path.Combine(_packageDirectory, "PKGBUILD")))
 			{
 				Log.ErrorLine($"PKGBUILD file does not exist: {Path.Combine(_packageDirectory, "PKGBUILD")}");
-				Log.WriteLine("");
+				Log.WriteLine("---");
 				return;
 			}
 			
@@ -542,16 +547,16 @@ public class Program
 					
 					_ALPackages[p.Key].GitCommint = _currentCommit;
 				}
-				
-				Log.WriteLine(string.Empty);
+
+				Log.WriteLine("---");
 			}
 			else
 			{
 				Log.WriteLine($"{p.Value.Name} latest is installed.");
 			}
 		}
-		
-		Log.WriteLine("");
+
+		Log.WriteLine("---");
 	}
 	private static async void InstallOption(string? package)
 	{
@@ -667,8 +672,8 @@ public class Program
 			
 			_ALPackages.Add(package,new(){ Name = package, GitCommint = currentCommit});
 		}
-		
-		Log.WriteLine("");
+
+		Log.WriteLine("---");
 	}
 	private static void RemoveOption(string? package)
 	{
@@ -717,8 +722,8 @@ public class Program
 			
 			_ALPackages.Remove(package);
 		}
-		
-		Log.WriteLine("");
+
+		Log.WriteLine("---");
 	}
 	
 	private static void GetAurLandPackages()
@@ -738,14 +743,14 @@ public class Program
 		
 		Log.WriteLine($"aur packages in packages.txt: {aurlandPackages.Length}");
 		Log.WriteLine($"aur packages in _ALPackages: {_ALPackages.Count}");
-		Log.WriteLine("");
+		Log.WriteLine("---");
 	}
 	
 	private static void SaveAurLandPackages()
 	{
 		Log.InfoLine("Running SaveAurLandPackages:");
 		
-		File.WriteAllText(_ALDataTxtPath, String.Empty);
+		File.WriteAllText(_ALDataTxtPath, string.Empty);
 		
 		Log.InfoLine("Updated packages.txt:");
 		
@@ -755,10 +760,10 @@ public class Program
 			{
 				sw.WriteLine($"{p.Value.Name}|{p.Value.GitCommint}");
 				
-				Log.WriteLine($"\t{p.Value.Name}|{p.Value.GitCommint}");
+				Log.WriteLine($"{p.Value.Name}|{p.Value.GitCommint}");
 			}
 		}
-		Log.WriteLine("");
+		Log.WriteLine("---");
 	}
 	
 	//https://stackoverflow.com/a/14488941
