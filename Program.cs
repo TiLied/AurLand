@@ -189,17 +189,17 @@ Note: Needs to a sudo.
 
 			if(aurLandData == null || aurLandData == string.Empty)
 			{
-				Log.WarningLine("XDG_DATA_HOME is null. Using HOME + /.local/share/.");
+				Log.WarningLine("XDG_DATA_HOME is null. Using HOME + .local/share/.");
 				
-				aurLandData = Environment.GetEnvironmentVariable("HOME");
+				string? _home = Environment.GetEnvironmentVariable("HOME");
 				
-				if(aurLandData == null || aurLandData == string.Empty)
+				if(_home == null || _home == string.Empty)
 				{
 					Log.ErrorLine("XDG_DATA_HOME and HOME is null or empty! '--data-prefix' needs to be specified!");
 					return false;
 				}
 				
-				aurLandData = Path.Combine(aurLandData, "/.local/share/");
+				aurLandData = Path.Combine(_home, ".local/share/");
 			}
 		}
 		
