@@ -20,7 +20,7 @@ public class Program
 	private static string _ALDataGitPath = string.Empty;
 	private static string _ALDataTxtPath = string.Empty;
 	
-	private static Dictionary<string, PackageInfo> _ALPackages = new();
+	private static OrderedDictionary<string, PackageInfo> _ALPackages = new();
 	
 	private static Task<int> Main(string[] args)
 	{
@@ -326,10 +326,10 @@ Note: Needs to a sudo.
 			}
 			pacmanProcess.WaitForExit();
 		}
-		
-		for(int i = 0; i < listForeignPackages.Count; i++)
+
+		for (int i = 0; i < listForeignPackages.Count; i++)
 		{
-			if(!_ALPackages.ContainsKey(listForeignPackages[i]))
+			if (!_ALPackages.ContainsKey(listForeignPackages[i]))
 			{
 				Log.InfoLine($"'Request https://aur.archlinux.org/rpc/v5/search/{listForeignPackages[i]}':");
 
@@ -340,9 +340,9 @@ Note: Needs to a sudo.
 				};
 
 				using HttpResponseMessage response = await _HttpClient.SendAsync(_requestMessage);
-				
+
 				response.EnsureSuccessStatusCode();
-				
+
 				string jsonResponse = await response.Content.ReadAsStringAsync();
 				Log.WriteLine($"{jsonResponse}");
 
@@ -351,23 +351,23 @@ Note: Needs to a sudo.
 					Log.ErrorLine("Response does not contain JSON!");
 					continue;
 				}
-				
+
 				jsonResponse = jsonResponse.Replace(" ", "");
-				
+
 				string _v = jsonResponse.Substring(jsonResponse.IndexOf("\"resultcount\":") + 14, 1);
 
 				if (_v != "0")
 					_ALPackages.Add(listForeignPackages[i], new() { Name = listForeignPackages[i], GitCommint = string.Empty });
 				else
 					Log.WarningLine($"{listForeignPackages[i]} does not exist in aur. resultcount: {_v}. Ignoring.");
-			}		
+			}
 		}
 		
 		//Clear removed.
-		foreach(KeyValuePair<string, PackageInfo> p in _ALPackages)
+		for (int i = 0; i < _ALPackages.Count; i++)
 		{
-			if(!listForeignPackages.Contains(p.Value.Name))
-				_ALPackages.Remove(p.Value.Name);
+			if (!listForeignPackages.Contains(_ALPackages.GetAt(i).Value.Name))
+				_ALPackages.Remove(_ALPackages.GetAt(i).Value.Name);
 		}
 		
 		Log.WriteLine("---");
@@ -375,12 +375,12 @@ Note: Needs to a sudo.
 	private static async void UpdateOption()
 	{
 		Log.InfoLine("Running UpdateOption:");
-		
-		foreach(KeyValuePair<string, PackageInfo> p in _ALPackages)
+
+		for (int i = 0; i < _ALPackages.Count; i++)
 		{
-			Log.InfoLine($"{p.Key}");
+			Log.InfoLine($"{_ALPackages.GetAt(i).Key}");
 			
-			string _packageDirectory = Path.Combine(_ALDataGitPath, p.Value.Name);
+			string _packageDirectory = Path.Combine(_ALDataGitPath, _ALPackages.GetAt(i).Value.Name);
 
 			if (!Directory.Exists(_packageDirectory))
 			{
@@ -391,7 +391,7 @@ Note: Needs to a sudo.
 					gitProcess.StartInfo.UseShellExecute = false;
 					gitProcess.StartInfo.RedirectStandardOutput = true;
 
-					gitProcess.StartInfo.Arguments = $" clone https://aur.archlinux.org/{p.Value.Name}.git";
+					gitProcess.StartInfo.Arguments = $" clone https://aur.archlinux.org/{_ALPackages.GetAt(i).Value.Name}.git";
 
 					Log.InfoLine($"'{gitProcess.StartInfo.FileName}{gitProcess.StartInfo.Arguments}':");
 
@@ -453,7 +453,7 @@ Note: Needs to a sudo.
 				}
 			}
 			
-			if(p.Value.GitCommint != string.Empty)
+			if(_ALPackages.GetAt(i).Value.GitCommint != string.Empty)
 			{
 				using (Process gitProcess = new Process())
 				{
@@ -462,7 +462,7 @@ Note: Needs to a sudo.
 					gitProcess.StartInfo.UseShellExecute = false;
 					gitProcess.StartInfo.RedirectStandardOutput = true;
 					
-					gitProcess.StartInfo.Arguments = $" diff {p.Value.GitCommint}";
+					gitProcess.StartInfo.Arguments = $" diff {_ALPackages.GetAt(i).Value.GitCommint}";
 					
 					Log.InfoLine($"'{gitProcess.StartInfo.FileName}{gitProcess.StartInfo.Arguments}':");
 					
@@ -508,9 +508,9 @@ Note: Needs to a sudo.
 				gitProcess.WaitForExit();
 			}
 			
-			if(p.Value.GitCommint == string.Empty || p.Value.GitCommint != _currentCommit)
+			if(_ALPackages.GetAt(i).Value.GitCommint == string.Empty || _ALPackages.GetAt(i).Value.GitCommint != _currentCommit)
 			{
-				Log.InfoLine($"Update '{p.Value.Name}'? (Y/n)");
+				Log.InfoLine($"Update '{_ALPackages.GetAt(i).Value.Name}'? (Y/n)");
 				
 				ConsoleKeyInfo _key = Console.ReadKey(true);
 				if(_key.Key == ConsoleKey.Y || _key.Key == ConsoleKey.Enter)
@@ -545,14 +545,14 @@ Note: Needs to a sudo.
 						}
 					}
 					
-					_ALPackages[p.Key].GitCommint = _currentCommit;
+					_ALPackages[_ALPackages.GetAt(i).Key].GitCommint = _currentCommit;
 				}
 
 				Log.WriteLine("---");
 			}
 			else
 			{
-				Log.WriteLine($"{p.Value.Name} latest is installed.");
+				Log.WriteLine($"{_ALPackages.GetAt(i).Value.Name} latest is installed.");
 			}
 		}
 
@@ -756,11 +756,11 @@ Note: Needs to a sudo.
 		
 		using (StreamWriter sw = File.AppendText(_ALDataTxtPath))
 		{
-			foreach(KeyValuePair<string, PackageInfo> p in _ALPackages)
+			for (int i = 0; i < _ALPackages.Count; i++)
 			{
-				sw.WriteLine($"{p.Value.Name}|{p.Value.GitCommint}");
-				
-				Log.WriteLine($"{p.Value.Name}|{p.Value.GitCommint}");
+				sw.WriteLine($"{_ALPackages.GetAt(i).Value.Name}|{_ALPackages.GetAt(i).Value.GitCommint}");
+
+				Log.WriteLine($"{_ALPackages.GetAt(i).Value.Name}|{_ALPackages.GetAt(i).Value.GitCommint}");
 			}
 		}
 		Log.WriteLine("---");
